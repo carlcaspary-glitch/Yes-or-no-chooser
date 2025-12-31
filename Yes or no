@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abstimmung</title>
+
+<style>
+body {
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  background: #f4f4f4;
+  padding: 20px;
+}
+.box {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  max-width: 420px;
+  margin: auto;
+  text-align: center;
+}
+h1 { font-size: 22px; margin-bottom: 6px; }
+.muted { color:#666; font-size:14px; }
+button {
+  width: 100%;
+  padding: 18px;
+  font-size: 20px;
+  margin-top: 12px;
+  border-radius: 14px;
+  border: none;
+}
+.yes { background: #2ecc71; color: white; }
+.no { background: #e74c3c; color: white; }
+.next { background: #3498db; color: white; }
+.reset { background: #111; color: white; font-size: 16px; }
+.hidden { display: none; }
+input {
+  width: 100%;
+  padding: 12px;
+  font-size: 18px;
+  border-radius: 12px;
+  border: 1px solid #ccc;
+  text-align: center;
+}
+.divider { height:1px; background:#eee; margin:16px 0; }
+</style>
+</head>
+
+<body>
+<div class="box">
+
+  <!-- SETUP -->
+  <div id="setupScreen">
+    <h1>Abstimmung starten</h1>
+    <p class="muted">Wie viele Personen sollen abstimmen?</p>
+    <input type="number" id="maxInput" min="1" max="50" value="5">
+    <button class="next" onclick="startVote()">Start</button>
+  </div>
+
+  <!-- VOTING -->
+  <div id="voteScreen" class="hidden">
+    <h1 id="title"></h1>
+    <button class="yes" onclick="vote('yes')">✅ Ja</button>
+    <button class="no" onclick="vote('no')">❌ Nein</button>
+  </div>
+
+  <!-- HANDOVER -->
+  <div id="handoverScreen" class="hidden">
+    <p style="font-size:18px;">Danke! Bitte Handy weitergeben.</p>
+    <button class="next" onclick="next()">Weiter</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="resultScreen" class="hidden">
+    <h1>Ergebnis</h1>
+    <p>✅ Ja: <strong id="yesCount"></strong></p>
+    <p>❌ Nein: <strong id="noCount"></strong></p>
+    <p class="muted">Gesamt: <strong id="totalCount"></strong></p>
+
+    <div class="divider"></div>
+
+    <button class="reset" onclick="resetAll()">🔄 Reset</button>
+  </div>
+
+</div>
+
+<script>
+const KEY = "dynamic_vote_v1";
+
+let data = JSON.parse(localStorage.getItem(KEY)) || {
+  max: 0,
+  yes: 0,
+  no: 0,
+  total: 0,
+  phase: "setup"
+};
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+function startVote() {
+  const m = parseInt(document.getElementById("maxInput").value);
+  if (!m || m < 1) {
+    alert("Bitte eine gültige Anzahl eingeben.");
+    return;
+  }
+  data.max = m;
+  data.phase = "vote";
+  save();
+  render();
+}
+
+function vote(choice) {
+  if (data.total >= data.max) return;
+
+  if (choice === "yes") data.yes++;
+  if (choice === "no") data.no++;
+  data.total++;
+
+  save();
+
+  if (data.total >= data.max) {
+    data.phase = "result";
+  } else {
+    data.phase = "handover";
+  }
+  save();
+  render();
+}
+
+function next() {
+  data.phase = "vote";
+  save();
+  render();
+}
+
+function resetAll() {
+  if (!confirm("Alles zurücksetzen?")) return;
+  localStorage.removeItem(KEY);
+  location.reload();
+}
+
+function render() {
+  document.getElementById("setupScreen").classList.toggle("hidden", data.phase !== "setup");
+  document.getElementById("voteScreen").classList.toggle("hidden", data.phase !== "vote");
+  document.getElementById("handoverScreen").classList.toggle("hidden", data.phase !== "handover");
+  document.getElementById("resultScreen").classList.toggle("hidden", data.phase !== "result");
+
+  if (data.phase === "vote") {
+    document.getElementById("title").innerText =
+      `Person ${data.total + 1} von ${data.max}`;
+  }
+
+  document.getElementById("yesCount").innerText = data.yes;
+  document.getElementById("noCount").innerText = data.no;
+  document.getElementById("totalCount").innerText =
+    `${data.total} / ${data.max}`;
+}
+
+render();
+</script>
+</body>
+</html>
